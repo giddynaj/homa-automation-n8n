@@ -1,0 +1,1050 @@
+{
+  "name": "Andrew Automate job search with LinkedIn, Google Sheets & AI (Rate Limited)",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "https://drive.google.com/file/d/1Q7CEeyj8tf7F9XePulJIChih5R2a-Psh/view?usp=sharing",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "id": "8c4b398c-5a2d-428d-9e91-7d453947a83a",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        15248,
+        3360
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ipVMVWhkBOgtxX67",
+          "name": "Google Drive account 6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "f8cf1f2a-357f-4df3-b056-fb22b2b712e3",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        15472,
+        3360
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY",
+          "mode": "list",
+          "cachedResultName": "Andrew Job Search Workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Filter",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c1e4aecc-59b2-41e7-bf4c-b40e8e1a3511",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        15920,
+        3360
+      ],
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZOe0eRPv83SOpTZA",
+          "name": "scimeca"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const keyword = (item.json.Keyword || \"\").trim();\n\n  // Skip blank rows from the sheet\n  if (!keyword) continue;\n\n  let url = \"https://www.linkedin.com/jobs/search/?f_TPR=r86400\";\n\n  const location = (item.json.Location || \"\").trim();\n  const experienceLevel = (item.json['Experience Level'] || \"\").trim();\n  const remote = (item.json.Remote || \"\").trim();\n  const easyApply = (item.json['Easy Apply'] || \"\").trim();\n\n  url += `&keywords=${encodeURIComponent(keyword)}`;\n\n  if (location) {\n    url += `&location=${encodeURIComponent(location)}`;\n  }\n\n  if (experienceLevel) {\n    const levelMap = {\n      \"Internship\": \"1\",\n      \"Entry level\": \"2\",\n      \"Associate\": \"3\",\n      \"Mid-Senior level\": \"4\",\n      \"Director\": \"5\",\n      \"Executive\": \"6\"\n    };\n    const transformedExperiences = experienceLevel\n      .split(\",\")\n      .map((exp) => levelMap[exp.trim()] || \"\")\n      .filter(Boolean);\n    if (transformedExperiences.length > 0) {\n      url += `&f_E=${transformedExperiences.join(\",\")}`;\n    }\n  }\n\n  if (remote) {\n    const remoteMap = {\n      \"On-Site\": \"1\",\n      \"Remote\": \"2\",\n      \"Hybrid\": \"3\"\n    };\n    const transformedRemote = remote\n      .split(\",\")\n      .map((e) => remoteMap[e.trim()] || \"\")\n      .filter(Boolean);\n    if (transformedRemote.length > 0) {\n      url += `&f_WT=${transformedRemote.join(\",\")}`;\n    }\n  }\n\n  if (easyApply) {\n    url += \"&f_EA=true\";\n  }\n\n  results.push({ url, keyword });\n}\n\nreturn results;\n"
+      },
+      "id": "8d1d9270-0caf-4004-8ff2-e5ae797af144",
+      "name": "LinkedIn Search URL",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        16144,
+        3360
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 12000
+            }
+          },
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "6398b8d9-c733-4a60-a32c-071af0624fda",
+      "name": "Fetch jobs from LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        16368,
+        3360
+      ],
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "options": {}
+      },
+      "id": "bd55e622-2306-4e68-95c4-e80d485607d8",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        16816,
+        3360
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "786fa091-8c4a-4e96-9c24-d52dec9e51b0",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        17040,
+        3360
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "amount": 8
+      },
+      "id": "9a34269f-fb36-4d65-816b-31e4c7b866c9",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        17264,
+        3120
+      ],
+      "webhookId": "f5a5a32d-9e0a-4259-a56c-e9619af359ee",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.jobs }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "id": "b517063f-4226-4d1b-b6c1-16aa159e4eac",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        17488,
+        3120
+      ],
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "Title",
+              "cssSelector": "div h1"
+            },
+            {
+              "key": "Company",
+              "cssSelector": "div span a"
+            },
+            {
+              "key": "Location",
+              "cssSelector": "div span[class*='topcard__flavor topcard__flavor--bullet']"
+            },
+            {
+              "key": "Date Posted",
+              "cssSelector": "span.posted-time-ago__text"
+            },
+            {
+              "key": "Description",
+              "cssSelector": "div.description__text.description__text--rich"
+            },
+            {
+              "key": "Job ID",
+              "cssSelector": "a[data-item-type='semaphore']",
+              "returnValue": "attribute",
+              "attribute": "data-semaphore-content-urn"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1956c434-f739-4041-9678-0f9e6d320bc9",
+      "name": "HTML1",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        17712,
+        3120
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "240418dc-3349-48d5-ba59-3aa590d71950",
+              "name": "Description",
+              "type": "string",
+              "value": "={{ $json.Description.replaceAll(/\\s+/g, \" \")}}"
+            },
+            {
+              "id": "7b24938f-8b47-488d-9f65-54d036dcffd5",
+              "name": "Job ID",
+              "type": "string",
+              "value": "={{ $json['Job ID'].split(\":\").last() }}"
+            },
+            {
+              "id": "d6addada-9e01-464f-a768-c19f6224c491",
+              "name": "Apply Link",
+              "type": "string",
+              "value": "={{ \"https://www.linkedin.com/jobs/view/\"+ $json['Job ID'].split(\":\").last()  }}"
+            },
+            {
+              "id": "21c89d3a-c8b6-44eb-9719-9ae5716a7c76",
+              "name": "Title",
+              "type": "string",
+              "value": "={{ $json.Title }}"
+            },
+            {
+              "id": "da713845-9a81-486e-bff2-1613105e424d",
+              "name": "Company",
+              "type": "string",
+              "value": "={{ $json.Company }}"
+            },
+            {
+              "id": "1a9a31dd-8d51-4f35-b6b6-ca8a348de5d7",
+              "name": "Location",
+              "type": "string",
+              "value": "={{ $json.Location }}"
+            },
+            {
+              "id": "id-7",
+              "name": "Date Posted",
+              "type": "string",
+              "value": "={{ $json['Date Posted'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aefe911e-13fa-4edf-807c-47cf0f4757bf",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        17936,
+        3120
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (() => {\n  // 0) Read model output from AI Agent1 node\n  const raw = String(($('AI Agent1').item.json.output ?? ''));\n\n  // 1) Strip code fences\n  let s = raw\n    .replace(/`{2,3}(?:json)?\\s*/gi, '')\n    .replace(/\\s*`{3}\\s*$/gi, '');\n\n  // 1b) Normalize curly quotes (Gemini sometimes emits them)\n  s = s.replace(/[\\u201C\\u201D]/g, '\"').replace(/\\u2019/g, \"'\");\n\n  // 2) Cut at END_OF_JSON if present\n  const endIdx = s.indexOf('END_OF_JSON');\n  if (endIdx !== -1) s = s.slice(0, endIdx);\n\n  // 3) Extract first complete { ... } by brace counting\n  const start = s.indexOf('{');\n  if (start < 0) return {};\n  let depth = 0, inStr = false, esc = false, end = -1;\n  for (let i = start; i < s.length; i++) {\n    const ch = s[i];\n    if (inStr) {\n      if (esc) { esc = false; }\n      else if (ch === '\\\\') { esc = true; }\n      else if (ch === '\"') { inStr = false; }\n    } else {\n      if (ch === '\"') inStr = true;\n      else if (ch === '{') depth++;\n      else if (ch === '}') { depth--; if (depth === 0) { end = i + 1; break; } }\n    }\n  }\n  if (end < 0) return {};\n\n  const cleaned = s.slice(start, end).trim();\n\n  try {\n    return JSON.parse(cleaned);   // JSON mode expects an OBJECT\n  } catch (e) {\n    // As a last resort, return an empty object to keep the run alive\n    return {};\n  }\n})() }}\n",
+        "options": {}
+      },
+      "id": "08d66fa7-9332-44de-afe0-8c3fbda8ceac",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        18960,
+        3120
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY",
+          "mode": "list",
+          "cachedResultName": "Andrew Job Search Workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 11035642,
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1m_p1yu6j10cuHK-bImqz86Oraegz5j9ii2u5LJqxg1g/edit#gid=11035642",
+          "cachedResultName": "Result"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Link": "={{ $('Edit Fields').item.json['Apply Link'] }}",
+            "Score": "={{ $('Edit Fields1').item.json.match_score }}",
+            "Title": "={{ $('Edit Fields').item.json.Title }}",
+            "Skills": "={{ '• ' + $('Edit Fields1').item.json.resume_analysis.core_skills.join('\\n• ') }}",
+            "Locaton": "={{ $('Edit Fields').item.json.Location }}",
+            "Date Posted": "={{ $('Edit Fields').item.json['Date Posted'] }}",
+            "Company ": "={{ $('Edit Fields').item.json.Company }}",
+            "Cover Letter": "={{ $('Edit Fields1').item.json.cover_letter }}",
+            "Improvements": "={{ $json.output }}",
+            "Date Pulled From Linkedin": "={{ $('Schedule Trigger').item.json['Readable date'] }}"
+          },
+          "matchingColumns": [
+            "Link"
+          ],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company ",
+              "displayName": "Company ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Locaton",
+              "displayName": "Locaton",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date Posted",
+              "displayName": "Date Posted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cover Letter",
+              "displayName": "Cover Letter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skills",
+              "displayName": "Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Improvements",
+              "displayName": "Improvements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "__real_timestamp",
+              "displayName": "__real_timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Date Pulled From Linkedin",
+              "displayName": "Date Pulled From Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "843f2290-9909-43fb-a33f-04f3584b5f29",
+      "name": "Append or update row in sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        19760,
+        3248
+      ],
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZOe0eRPv83SOpTZA",
+          "name": "scimeca"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "scimecaandrew@gmail.com",
+        "subject": "=Andrew - AI Workflow Job Search Results {{ $now.setZone('America/Denver').toFormat('MM/dd/yyyy hh:mm a') }}",
+        "emailType": "text",
+        "message": "This is an automated message letting you know today's job search just finished running. Your results are in the sheet each listing comes with a match score, a tailored cover letter, resume tweaks, and the skills that align with the role. Head to the Dashboard tab to review and apply.",
+        "options": {}
+      },
+      "id": "2abfca6d-49e1-4dcb-a1cd-35b15faddaf5",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        17312,
+        3296
+      ],
+      "webhookId": "da1038f4-7852-4bca-8597-1adb1e04a528",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "A7bKOt4NaiJ8kSLf",
+          "name": "answer right ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "jobs",
+              "cssSelector": "ul.jobs-search__results-list li div a[class*=\"base-card\"]",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da6c2c99-076c-4d69-b58e-d8ac0587208c",
+      "name": "HTML",
+      "type": "n8n-nodes-base.html",
+      "position": [
+        16592,
+        3360
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a ruthless resume editor. Compare the inputs and output ONLY crisp, point-wise changes to improve job fit.\n\nInputs:\n- job_description: {{ $('Edit Fields').item.json.Description }}\n- my_resume: {{ $('Extract from File').first().json.text }}\nInstructions:\n- Output a numbered list; highest-impact first.\n- One line per point; <= 14 words.\n- Start each line with a tag: [ADD] or [MODIFY]. Use ONLY these two tags.\n- [ADD] = insert new content that is truthfully supported by the resume.\n- [MODIFY] = rewrite, reorder, reformat, quantify, or refocus existing resume content.\n- NEVER suggest removing experience. To deprioritize something, use [MODIFY] to condense it.\n- ZERO HALLUCINATIONS: every suggestion must be grounded in facts from my_resume. Do not invent skills, metrics, titles, companies, or accomplishments.\n- Prefer concrete actions: keywords to weave in, bullets to rephrase, sections to reorder or condense.\n- Include one line: 'Missing keywords: term1, term2, ...' (only if any).\n- Never use em dashes or en dashes. Use commas or periods instead.\n- No intros, explanations, code fences, or extra text. Points only.\n\nOutput: points only, exactly as specified above.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        19472,
+        3120
+      ],
+      "id": "bada1313-1d0f-43dc-ac7e-a0caa36657c9",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        15024,
+        3360
+      ],
+      "id": "74fa7088-90f5-45f0-b1f1-39ac4e1847fb",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a precise job-matching assistant.\n\nReturn ONE JSON object wrapped in ```json fences, followed by the line END_OF_JSON.\nNo extra prose. No Markdown inside the JSON. No comments.\n\nINPUTS\njob_description: {{ $json.Description }}\nmy_resume: {{ $('Extract from File').first().json.text }}\n\nTASKS\n0) Determine if this job is posted by the actual hiring company or by a third-party recruiter, staffing agency, or job aggregator.\n   Analyze the company name AND the job description text. Look for signals like:\n   - Company name is a known recruiting/staffing firm (e.g. Swooped, Lensa, Robert Half, Randstad, Jobot, CyberCoders, Dice, Hays, Adecco, Kforce, TekSystems, Insight Global, Aerotek, etc.)\n   - Description says \"our client,\" \"on behalf of,\" \"client company,\" \"confidential employer,\" or similar language indicating a middleman\n   - The posting company name does not match the company described in the job duties\n   - Generic language about \"connecting talent\" or \"staffing solutions\"\n   Set is_direct_employer to true ONLY if the job is clearly posted by the company that will actually employ the candidate. If there is any sign of a third party, set it to false.\n\n1) Parse job_description → job_analysis with keys:\n   title (string), company (string), must_have_skills (string[]), nice_to_have_skills (string[]),\n   responsibilities (string[]), years_of_experience (string), education_certifications (string),\n   location_constraints (string), domain_industry_focus (string), tech_stack (string[]), measurable_kpis (string[])\n\n2) Parse my_resume → resume_analysis:\n   core_skills (string[], exactly 8-10 skills pulled ONLY from my_resume that best align with the job_description),\n   tools_tech { programming_languages[], frontend_technologies[], backend_technologies[], databases_devops[] },\n   years_of_experience_key_areas (object of short strings),\n   accomplishments_with_metrics (string[]),\n   education_certs (string[]), domains (string[]), roles_titles (string[]),\n   leadership_collaboration (string[]), location_work_auth (string)\n\n3) Scoring (integer 0–100):\n   - Skills/Tools overlap: 40\n   - Relevant experience & seniority: 25\n   - Responsibilities alignment: 15\n   - Education/Certs fit: 10\n   - Domain/industry fit: 5\n   - Logistics (location/work auth/availability): 5\n   Allow partial credit; deduct up to 10 via red_flags. Clamp to [0,100], integer.\n\n4) Explain the score:\n   For each bucket, provide 1–3 concise evidence bullets. Cite \"JD\" or \"Resume\" and include short quoted fragments (escape quotes).\n\n5) Gaps & Suggestions:\n   List missing/weak requirements with 1–2 concrete upskilling steps per gap.\n\n6) Cover letter:\n   150 to 220 words across 2 to 4 short paragraphs, tailored to the role and company.\n   \n   COVER LETTER WRITING RULES:\n   - Write like a confident, articulate human professional. Not like an AI.\n   - NEVER use em dashes or en dashes (the long dash characters). Use commas or periods instead. If your output contains even one em dash the cover letter is rejected.\n   - Do not stack three or more metrics in a single sentence. Spread them out naturally.\n   - Do not start sentences with \"As [Title] at [Company]\" more than once in the whole letter.\n   - Avoid robotic phrases: \"force multiplier,\" \"intellectual agility,\" \"positions me to,\" \"I bring,\" \"resonates deeply,\" \"leveraging,\" \"spearheading,\" \"orchestrating,\" \"I am compelled,\" \"I am energized.\"\n   - Lead with what you did and the impact it had, not your title.\n   - Show genuine interest in the company's specific mission. Do not just name it and move on.\n   - Every claim must come directly from my_resume. Do not fabricate any experience or metric.\n   - No greeting or signature. JSON-safe: escape all \" as \\\", use \\n for newlines.\n\nZERO HALLUCINATION RULES\n- Every field must be grounded in facts from my_resume or job_description. Do not invent skills, metrics, titles, companies, or accomplishments.\n- core_skills must contain ONLY skills that actually appear in my_resume. List 8-10 that best match the job_description.\n- cover_letter must reference ONLY real experience and metrics from my_resume. Do not fabricate impacts or achievements.\n- accomplishments_with_metrics must be taken verbatim from my_resume. Do not create new metrics.\n\nFORMATTING RULES FOR ALL STRING FIELDS\n- Never use em dashes or en dashes anywhere in any field. Use commas or periods instead.\n- Write all text in plain, natural English a human professional would use.\n\nSTRICT CONTENT RULES (to prevent invalid JSON)\n- Do NOT paste raw paragraphs, markdown (**bold**, lists), headings, or multi-line blocks into any array fields.\n- Every array element must be a short phrase (≤ 140 characters), single line, no line breaks, no asterisks, no bullets.\n- If a JD section is long, summarize into short phrases before placing into arrays.\n- Do NOT include unrelated job text inside arrays or objects. Keep each value semantically atomic.\n- Never invent company/title; use \"\" if unknown.\n- No trailing commas anywhere.\n\nSTRICT OUTPUT RULES\n- Output exactly the following schema (keys and types). No extra keys.\n\nSCHEMA\n```json\n{\n  \"is_direct_employer\": true,\n  \"recruiter_flag_reason\": \"\",\n  \"job_analysis\": {\n    \"title\": \"\",\n    \"company\": \"\",\n    \"must_have_skills\": [],\n    \"nice_to_have_skills\": [],\n    \"responsibilities\": [],\n    \"years_of_experience\": \"\",\n    \"education_certifications\": \"\",\n    \"location_constraints\": \"\",\n    \"domain_industry_focus\": \"\",\n    \"tech_stack\": [],\n    \"measurable_kpis\": []\n  },\n  \"resume_analysis\": {\n    \"core_skills\": [],\n    \"tools_tech\": {\n      \"programming_languages\": [],\n      \"frontend_technologies\": [],\n      \"backend_technologies\": [],\n      \"databases_devops\": []\n    },\n    \"years_of_experience_key_areas\": {},\n    \"accomplishments_with_metrics\": [],\n    \"education_certs\": [],\n    \"domains\": [],\n    \"roles_titles\": [],\n    \"leadership_collaboration\": [],\n    \"location_work_auth\": \"\"\n  },\n  \"match_score\": 0,\n  \"score_explanation\": [\n    { \"category\": \"Skills/Tools overlap (40 points)\", \"score\": 0, \"evidence\": [] },\n    { \"category\": \"Relevant experience depth & seniority (25 points)\", \"score\": 0, \"evidence\": [] },\n    { \"category\": \"Responsibilities alignment (15 points)\", \"score\": 0, \"evidence\": [] },\n    { \"category\": \"Education/Certs fit (10 points)\", \"score\": 0, \"evidence\": [] },\n    { \"category\": \"Domain/industry fit (5 points)\", \"score\": 0, \"evidence\": [] },\n    { \"category\": \"Logistics (location, work auth, availability) (5 points)\", \"score\": 0, \"evidence\": [] }\n  ],\n  \"red_flags\": [],\n  \"gaps_and_suggestions\": [\n    { \"gap\": \"\", \"suggestion\": \"\" }\n  ],\n  \"cover_letter\": \"\"\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        18608,
+        3120
+      ],
+      "id": "e6d72156-2b7a-4570-9a0d-3cbd6e312c81",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY",
+          "mode": "list",
+          "cachedResultName": "Andrew Job Search Workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 11035642,
+          "mode": "list",
+          "cachedResultName": "Result",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KYslftrLOThK4tIkmHDF0Hs9PFmneNWJ7gE9fzPJnFY/edit#gid=11035642"
+        },
+        "options": {}
+      },
+      "id": "4d1a5739-639a-4559-b6aa-da0c8706d5c4",
+      "name": "Get Existing Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        15696,
+        3360
+      ],
+      "typeVersion": 4.7,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZOe0eRPv83SOpTZA",
+          "name": "scimeca"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all existing links from the Result sheet\nconst existingItems = $('Get Existing Jobs').all();\nconst existingLinks = new Set(\n  existingItems.map(item => (item.json.Link || '').trim()).filter(Boolean)\n);\n\nconst currentLink = ($json['Apply Link'] || '').trim();\nconst isNew = !existingLinks.has(currentLink);\n\nreturn {\n  ...$json,\n  isNew\n};\n"
+      },
+      "id": "7157ef4b-e33a-4f3f-ad0d-e090147f0e73",
+      "name": "Check Dedup",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        18160,
+        3120
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dedup-condition-001",
+              "leftValue": "={{ $json.isNew }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e0b9b8e4-676a-42c4-ba17-c3bde2e94b1b",
+      "name": "IF New Job",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        18384,
+        3120
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "direct-employer-check-001",
+              "leftValue": "={{ $json.is_direct_employer }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e2457925-7554-4af1-b68d-6645e8c1f608",
+      "name": "IF Direct Employer",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        19184,
+        3120
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        18576,
+        3408
+      ],
+      "id": "895ea73f-61ab-470e-840d-044b90fce826",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "ITOKGYUWAul4xQqY",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        19440,
+        3408
+      ],
+      "id": "82164585-8fdc-431c-b0a6-710ba7a7eac9",
+      "name": "Anthropic Chat Model1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "ITOKGYUWAul4xQqY",
+          "name": "Anthropic account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Check Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "IF Direct Employer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Search URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Search URL": {
+      "main": [
+        [
+          {
+            "node": "Fetch jobs from LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch jobs from LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Jobs": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Dedup": {
+      "main": [
+        [
+          {
+            "node": "IF New Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Job": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Direct Employer": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1fcdbe94-dda4-4dcc-b736-4c9f6abde8ad",
+  "meta": {
+    "templateId": "9602",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2c44a52a6d7999ec9aedcdcf2d5741e8d2d6627444d8cb759fccf86e54630a68"
+  },
+  "id": "pmLYeGr8fFTcS8Br",
+  "tags": []
+}
